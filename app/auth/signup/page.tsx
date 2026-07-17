@@ -2,20 +2,29 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { createClient } from '@/lib/supabase'
 
 export default function SignupPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const router = useRouter()
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
     setLoading(true)
-    // TODO: Supabase auth -> redirect to onboarding
-    setTimeout(() => {
+    setError(null)
+
+    const supabase = createClient()
+    const { error } = await supabase.auth.signUp({ email, password })
+
+    if (error) {
+      setError(error.message)
+      setLoading(false)
+    } else {
       router.push('/onboarding')
-    }, 1000)
+    }
   }
 
   return (
@@ -28,6 +37,11 @@ export default function SignupPage() {
         </div>
 
         <form onSubmit={handleSignup} className="bg-white/10 backdrop-blur rounded-2xl p-6 space-y-4">
+          {error && (
+            <div className="bg-red-500/20 border border-red-500/40 rounded-xl px-4 py-3 text-red-300 text-sm">
+              {error}
+            </div>
+          )}
           <div>
             <label className="text-slate-300 text-sm font-medium block mb-2">Email</label>
             <input

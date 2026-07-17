@@ -1,9 +1,18 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic from '@anthropic-ai/sdk'
+import { createServerSupabaseClient } from '@/lib/supabase-server'
 
 const client = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 })
+
+function getXPForNextLevel(niveau: number): number {
+  if (niveau <= 10) return 100
+  if (niveau <= 20) return 250
+  if (niveau <= 30) return 500
+  if (niveau <= 40) return 1000
+  return 2500
+}
 
 export async function POST(req: NextRequest) {
   try {
@@ -47,7 +56,7 @@ Réponds en JSON strict avec cette structure :
       "titre": "string",
       "description": "string",
       "duree": "court | moyen | long",
-      "xp": 10 | 25 | 50
+      "xp": 10
     }
   ]
 }`
@@ -63,13 +72,60 @@ Réponds en JSON strict avec cette structure :
       throw new Error('Unexpected response type')
     }
 
-    // Parse JSON from response
     const jsonMatch = content.text.match(/\{[\s\S]*\}/)
     if (!jsonMatch) throw new Error('No JSON found in response')
     
     const plan = JSON.parse(jsonMatch[0])
 
-    // TODO: Save to Supabase
+    // Save to Supabase
+    const supabase = await createServerSupabaseClient()
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (user) {
+      // 1. Update profil motivation
+      await supabase
+        .from('profiles')
+        .update({
+          profil_motivation: plan.profil_motivation,
+          axe_actif: axe,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', user.id)
+
+      // 2. Insert objectif
+      const { data: objectif, error: objError } = await supabase
+        .from('objectifs')
+        .insert({
+          user_id: user.id,
+          axe,
+          objectif_final: answers.objectif_final,
+          pourquoi: answers.pourquoi,
+          deadline: plan.delai_recommande,
+          plan_annuel: { objectifs: plan.objectifs_annuels },
+          plan_mensuel: { objectifs: plan.objectifs_mensuels },
+          plan_hebdo: { objectifs: plan.objectifs_hebdomadaires },
+          actif: true,
+        })
+        .select()
+        .single()
+
+      if (!objError && objectif) {
+        // 3. Insert tâches initiales
+        const today = new Date().toISOString().split('T')[0]
+        const taches = plan.premieres_taches.map((t: { titre: string; description: string; duree: string; xp: number }) => ({
+          user_id: user.id,
+          objectif_id: objectif.id,
+          titre: t.titre,
+          description: t.description,
+          duree: t.duree,
+          xp_valeur: t.xp,
+          statut: 'pending',
+          date_cible: today,
+        }))
+
+        await supabase.from('taches').insert(taches)
+      }
+    }
     
     return NextResponse.json({ success: true, plan })
   } catch (error) {

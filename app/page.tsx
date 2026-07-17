@@ -1,11 +1,16 @@
 import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { createServerSupabaseClient } from '@/lib/supabase-server'
 
-export default function Home() {
+export default async function Home() {
+  const supabase = await createServerSupabaseClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (user) redirect('/dashboard')
+
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex flex-col items-center justify-center p-4">
       <div className="max-w-2xl w-full text-center space-y-8">
         
-        {/* Logo / Titre */}
         <div className="space-y-4">
           <div className="text-6xl">⚔️</div>
           <h1 className="text-4xl md:text-5xl font-bold text-white">
@@ -20,33 +25,30 @@ export default function Home() {
           </p>
         </div>
 
-        {/* Personnage MVP */}
         <div className="flex justify-center">
           <div className="w-32 h-32 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-6xl shadow-2xl shadow-purple-500/30">
             🧑
           </div>
         </div>
 
-        {/* 3 axes */}
         <div className="grid grid-cols-3 gap-4">
           <div className="bg-white/10 rounded-xl p-4 backdrop-blur">
             <div className="text-2xl mb-2">🔥</div>
             <div className="text-white font-medium text-sm">Professionnel</div>
-            <div className="text-slate-400 text-xs mt-1">Carrière & Projets</div>
+            <div className="text-slate-400 text-xs mt-1">Carrière &amp; Projets</div>
           </div>
           <div className="bg-white/10 rounded-xl p-4 backdrop-blur">
             <div className="text-2xl mb-2">💪</div>
             <div className="text-white font-medium text-sm">Physique</div>
-            <div className="text-slate-400 text-xs mt-1">Sport & Santé</div>
+            <div className="text-slate-400 text-xs mt-1">Sport &amp; Santé</div>
           </div>
           <div className="bg-white/10 rounded-xl p-4 backdrop-blur">
             <div className="text-2xl mb-2">🎨</div>
             <div className="text-white font-medium text-sm">Loisirs</div>
-            <div className="text-slate-400 text-xs mt-1">Passion & Éveil</div>
+            <div className="text-slate-400 text-xs mt-1">Passion &amp; Éveil</div>
           </div>
         </div>
 
-        {/* CTA */}
         <div className="space-y-3">
           <Link
             href="/auth/signup"

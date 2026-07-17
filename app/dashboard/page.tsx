@@ -1,39 +1,51 @@
-'use client'
-import { useState } from 'react'
 import Link from 'next/link'
-
-const DEMO_TASKS = [
-  { id: '1', titre: 'Définir les 3 offres principales de TC Expertise', duree: 'moyen', xp_valeur: 25, statut: 'pending' },
-  { id: '2', titre: 'Rédiger la page d\'accueil du site web', duree: 'long', xp_valeur: 50, statut: 'pending' },
-  { id: '3', titre: 'Contacter 5 prospects potentiels', duree: 'moyen', xp_valeur: 25, statut: 'pending' },
-  { id: '4', titre: 'Créer un profil LinkedIn professionnel', duree: 'court', xp_valeur: 10, statut: 'pending' },
-  { id: '5', titre: 'Définir ton tarif horaire', duree: 'court', xp_valeur: 10, statut: 'pending' },
-]
+import { redirect } from 'next/navigation'
+import { createServerSupabaseClient } from '@/lib/supabase-server'
+import TaskCard from '@/components/TaskCard'
 
 const CHARACTER_STATES = ['🧒', '🧑', '👨', '👨‍💼', '🧔‍♂️', '👨‍🦳', '🧙‍♂️', '⚔️', '🦸‍♂️', '👑']
 
-export default function DashboardPage() {
-  const [tasks, setTasks] = useState(DEMO_TASKS)
-  const [xp, setXp] = useState(0)
-  const [niveau, setNiveau] = useState(1)
+function getXPForNextLevel(niveau: number): number {
+  if (niveau <= 10) return 100
+  if (niveau <= 20) return 250
+  if (niveau <= 30) return 500
+  if (niveau <= 40) return 1000
+  return 2500
+}
 
-  const xpForNextLevel = niveau <= 10 ? 100 : niveau <= 20 ? 250 : 500
-  const xpProgress = (xp % xpForNextLevel) / xpForNextLevel * 100
-  const completedTasks = tasks.filter(t => t.statut === 'completed').length
+export default async function DashboardPage() {
+  const supabase = await createServerSupabaseClient()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) redirect('/auth/login')
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('*')
+    .eq('id', user.id)
+    .single()
+
+  const today = new Date().toISOString().split('T')[0]
+  const { data: tasks } = await supabase
+    .from('taches')
+    .select('*')
+    .eq('user_id', user.id)
+    .or(`date_cible.eq.${today},date_cible.is.null`)
+    .order('created_at', { ascending: true })
+
+  const niveau = profile?.niveau ?? 1
+  const xp = profile?.xp_current ?? 0
+  const xpTotal = profile?.xp_total ?? 0
+  const userName = profile?.nom ?? user.email?.split('@')[0] ?? 'Aventurier'
+  const axeActif = profile?.axe_actif ?? 'professionnel'
+  const axeLabel = axeActif === 'professionnel' ? '🔥 Professionnel' : axeActif === 'physique' ? '💪 Physique' : '🎨 Loisirs'
+  const hasTasks = tasks && tasks.length > 0
+
+  const xpForNextLevel = getXPForNextLevel(niveau)
+  const xpProgress = Math.min((xp / xpForNextLevel) * 100, 100)
+  const completedTasks = tasks?.filter((t: { statut: string }) => t.statut === 'completed').length ?? 0
   const characterState = CHARACTER_STATES[Math.min(Math.floor(niveau / 5), CHARACTER_STATES.length - 1)]
-
-  const completeTask = (taskId: string) => {
-    const task = tasks.find(t => t.id === taskId)
-    if (!task || task.statut === 'completed') return
-
-    const xpGained = task.xp_valeur
-    const newXp = xp + xpGained
-    const leveledUp = newXp >= xpForNextLevel
-
-    setTasks(prev => prev.map(t => t.id === taskId ? { ...t, statut: 'completed' } : t))
-    setXp(leveledUp ? newXp - xpForNextLevel : newXp)
-    if (leveledUp) setNiveau(prev => prev + 1)
-  }
+  const streak = profile?.streak ?? 0
 
   return (
     <main className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 p-4">
@@ -41,8 +53,8 @@ export default function DashboardPage() {
 
         <div className="flex items-center justify-between pt-4">
           <div>
-            <h1 className="text-white font-bold text-lg">Bonjour Christophe 👋</h1>
-            <p className="text-slate-400 text-sm">Axe actif : 🔥 Professionnel</p>
+            <h1 className="text-white font-bold text-lg">Bonjour {userName} 👋</h1>
+            <p className="text-slate-400 text-sm">Axe actif : {axeLabel}</p>
           </div>
           <Link href="/checkin" className="bg-purple-600 text-white text-sm font-medium px-3 py-2 rounded-xl">
             Check-in 📝
@@ -66,7 +78,7 @@ export default function DashboardPage() {
               ></div>
             </div>
             <p className="text-slate-400 text-xs">
-              {completedTasks}/{tasks.length} tâches · {xpForNextLevel - xp} XP avant niveau {niveau + 1}
+              {completedTasks}/{tasks?.length ?? 0} tâches · {xpForNextLevel - xp} XP avant niveau {niveau + 1}
             </p>
           </div>
         </div>
@@ -74,7 +86,7 @@ export default function DashboardPage() {
         {/* Stats */}
         <div className="grid grid-cols-3 gap-3">
           <div className="bg-white/10 rounded-xl p-3 text-center">
-            <div className="text-2xl font-bold text-purple-400">{xp}</div>
+            <div className="text-2xl font-bold text-purple-400">{xpTotal}</div>
             <div className="text-slate-400 text-xs mt-1">XP total</div>
           </div>
           <div className="bg-white/10 rounded-xl p-3 text-center">
@@ -82,7 +94,7 @@ export default function DashboardPage() {
             <div className="text-slate-400 text-xs mt-1">Tâches ✅</div>
           </div>
           <div className="bg-white/10 rounded-xl p-3 text-center">
-            <div className="text-2xl font-bold text-yellow-400">🔥 1</div>
+            <div className="text-2xl font-bold text-yellow-400">🔥 {streak}</div>
             <div className="text-slate-400 text-xs mt-1">Jours</div>
           </div>
         </div>
@@ -90,29 +102,24 @@ export default function DashboardPage() {
         {/* Tâches */}
         <div className="space-y-2">
           <h2 className="text-white font-bold text-lg">Tâches du jour</h2>
-          {tasks.map(task => (
-            <div
-              key={task.id}
-              className={`bg-white/10 rounded-xl p-4 flex items-center gap-3 transition-all ${task.statut === 'completed' ? 'opacity-60' : ''}`}
-            >
-              <button
-                onClick={() => completeTask(task.id)}
-                className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-colors ${
-                  task.statut === 'completed' ? 'bg-green-500 border-green-500 text-white' : 'border-white/30 hover:border-purple-400'
-                }`}
+
+          {!hasTasks ? (
+            <div className="bg-white/10 rounded-2xl p-6 text-center space-y-3">
+              <div className="text-4xl">🗺️</div>
+              <p className="text-slate-300 font-medium">Aucune tâche pour le moment</p>
+              <p className="text-slate-400 text-sm">Complète l&apos;onboarding pour générer tes premières tâches</p>
+              <Link
+                href="/onboarding"
+                className="inline-block mt-2 bg-purple-600 hover:bg-purple-500 text-white font-bold px-5 py-2.5 rounded-xl transition-colors"
               >
-                {task.statut === 'completed' && <span className="text-xs">✓</span>}
-              </button>
-              <div className="flex-1">
-                <p className={`text-white text-sm font-medium ${task.statut === 'completed' ? 'line-through text-slate-400' : ''}`}>
-                  {task.titre}
-                </p>
-                <p className="text-slate-500 text-xs mt-0.5">
-                  {task.duree === 'court' ? '⏱ 15 min' : task.duree === 'moyen' ? '⏱ 30-60 min' : '⏱ 2h+'} · +{task.xp_valeur} XP
-                </p>
-              </div>
+                Commencer l&apos;onboarding →
+              </Link>
             </div>
-          ))}
+          ) : (
+            tasks.map((task: { id: string; titre: string; duree: string; xp_valeur: number; statut: string }) => (
+              <TaskCard key={task.id} task={task} />
+            ))
+          )}
         </div>
 
         {/* Bottom nav */}
