@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   xp_total INTEGER DEFAULT 0,
   xp_current INTEGER DEFAULT 0,
   streak INTEGER DEFAULT 0,
+  character_type TEXT DEFAULT 'reel',  -- reel | fantastique
+  character_subtype TEXT,              -- elfe | orc | robot | superhero | reptilien
   created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
   updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );
@@ -108,4 +110,6 @@ CREATE OR REPLACE TRIGGER on_auth_user_created
 -- Exécuter séparément si la DB est déjà créée :
 -- ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS streak INTEGER DEFAULT 0;
 -- ALTER TABLE public.check_ins ADD COLUMN IF NOT EXISTS indicateur INTEGER;
+-- ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS character_type TEXT DEFAULT 'reel';
+-- ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS character_subtype TEXT;
 -- =============================================

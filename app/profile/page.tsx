@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import LogoutButton from '@/components/LogoutButton'
-import CharacterAvatar from '@/components/CharacterAvatar'
+import UniversalAvatar from '@/components/UniversalAvatar'
 
 const MOTIVATION_LABELS: Record<string, { icon: string; label: string; desc: string }> = {
   visuel: { icon: '👁️', label: 'Visuel', desc: 'Tu es motivé par les transformations visibles et les animations.' },
@@ -63,7 +63,12 @@ export default async function ProfilePage() {
 
         {/* Personnage */}
         <div className="bg-white/10 rounded-2xl p-6 flex flex-col items-center space-y-4">
-          <CharacterAvatar niveau={niveau} size={140} />
+          <UniversalAvatar 
+            characterType={profile?.character_type}
+            characterSubtype={profile?.character_subtype}
+            niveau={niveau} 
+            size={140} 
+          />
           <div className="text-center">
             <h2 className="text-white font-bold text-xl">{userName}</h2>
             <p className="text-purple-300">Niveau {niveau} · {niveauLabel}</p>

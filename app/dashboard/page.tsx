@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import TaskCard from '@/components/TaskCard'
-import CharacterAvatar from '@/components/CharacterAvatar'
+import UniversalAvatar from '@/components/UniversalAvatar'
 
 function getXPForNextLevel(niveau: number): number {
   if (niveau <= 10) return 100
@@ -62,7 +62,12 @@ export default async function DashboardPage() {
         {/* Personnage + Niveau */}
         <div className="bg-white/10 backdrop-blur rounded-2xl p-5 flex items-center gap-4">
           <div className="flex-shrink-0">
-            <CharacterAvatar niveau={niveau} size={100} />
+            <UniversalAvatar 
+              characterType={profile?.character_type}
+              characterSubtype={profile?.character_subtype}
+              niveau={niveau} 
+              size={100} 
+            />
           </div>
           <div className="flex-1 space-y-2">
             <div className="flex justify-between items-center">
