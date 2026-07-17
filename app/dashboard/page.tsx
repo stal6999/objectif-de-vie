@@ -2,8 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
 import TaskCard from '@/components/TaskCard'
-
-const CHARACTER_STATES = ['🧒', '🧑', '👨', '👨‍💼', '🧔‍♂️', '👨‍🦳', '🧙‍♂️', '⚔️', '🦸‍♂️', '👑']
+import CharacterAvatar from '@/components/CharacterAvatar'
 
 function getXPForNextLevel(niveau: number): number {
   if (niveau <= 10) return 100
@@ -44,7 +43,6 @@ export default async function DashboardPage() {
   const xpForNextLevel = getXPForNextLevel(niveau)
   const xpProgress = Math.min((xp / xpForNextLevel) * 100, 100)
   const completedTasks = tasks?.filter((t: { statut: string }) => t.statut === 'completed').length ?? 0
-  const characterState = CHARACTER_STATES[Math.min(Math.floor(niveau / 5), CHARACTER_STATES.length - 1)]
   const streak = profile?.streak ?? 0
 
   return (
@@ -63,8 +61,8 @@ export default async function DashboardPage() {
 
         {/* Personnage + Niveau */}
         <div className="bg-white/10 backdrop-blur rounded-2xl p-5 flex items-center gap-4">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-4xl shadow-lg shadow-purple-500/30 flex-shrink-0">
-            {characterState}
+          <div className="flex-shrink-0">
+            <CharacterAvatar niveau={niveau} size={100} />
           </div>
           <div className="flex-1 space-y-2">
             <div className="flex justify-between items-center">
